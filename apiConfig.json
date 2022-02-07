@@ -1,0 +1,63 @@
+[   
+    {
+        "Name": "event",
+        "SQLCommand": "SELECT Area AS STID, (SELECT [DESC] FROM JunoCtrl.dbo.CtrlStation WHERE STID = AlarmTable.Area) AS IOTID, Start_DateTime StartDate, Finsh_DateTime EndDate, Times, Restord, A_Type AS EventType FROM JunoCtrl.dbo.Alarm_Kh500 AlarmTable WHERE Start_DateTime BETWEEN @STARTDATE AND @ENDDATE"
+    },
+    {
+        "Name": "switch",
+        "SQLCommand": "SELECT STid, (SELECT IIT FROM JunoCtrl.dbo.CtrlStation WHERE STID = JunoCtrl.dbo.CtrlSwitch.STid) AS IIT, (SELECT [DESC] FROM JunoCtrl.dbo.CtrlStation WHERE STID = JunoCtrl.dbo.CtrlSwitch.STid) AS IOTID, ForceDisconnect , ForceUpload FROM JunoCtrl.dbo.CtrlSwitch WHERE ForceDisconnect = 1 OR ForceUpload = 1"
+    },
+    {
+        "Name": "offline",
+        "SQLCommand": "SELECT Area AS STID, (SELECT IIT FROM JunoCtrl.dbo.CtrlStation WHERE STID = AlarmTable.Area) AS IIT, (SELECT [DESC] FROM JunoCtrl.dbo.CtrlStation WHERE STID = AlarmTable.Area) AS IOTID, Start_DateTime OfflineDate, CAST(Times/1440 as varchar(15)) + '天' + CAST(Times%1440/60 as varchar(15)) + '時' + CAST( Times%60 as varchar(15)) + '分' as Times FROM JunoCtrl.dbo.Alarm_Kh500 AlarmTable WHERE A_Type = 0 and Restord = 0 order by Area asc"
+    },
+    {
+        "Name": "equal",
+        "SQLCommand": "SELECT Area AS STID, (SELECT IIT FROM JunoCtrl.dbo.CtrlStation WHERE STID = AlarmTable.Area) AS IIT, (SELECT [DESC] FROM JunoCtrl.dbo.CtrlStation WHERE STID = AlarmTable.Area) AS IOTID, A_Type, Start_DateTime EqualDate, CAST(Times/1440 as varchar(15)) + '天' + CAST(Times%1440/60 as varchar(15)) + '時' + CAST( Times%60 as varchar(15)) + '分' as Times FROM JunoCtrl.dbo.Alarm_Kh500 AlarmTable WHERE A_Type LIKE '1%' and Restord = 0 order by Area asc"
+    },
+    {
+        "Name": "alllost",
+        "SQLCommand": "DECLARE @OnlineSTID TABLE (STID VARCHAR(8)) INSERT @OnlineSTID SELECT STID FROM Junodc.dbo.S528T01_EPAF WHERE DATE_TIME BETWEEN DATEADD(MINUTE, -3, (SELECT MAX(Date_Time) FROM Junodc.dbo.S528T01_EPAF)) AND (SELECT MAX(Date_Time) FROM Junodc.dbo.S528T01_EPAF) GROUP BY STID UNION ALL SELECT STID FROM Junodc.dbo.S680T01F WHERE DATE_TIME BETWEEN DATEADD(MINUTE, -3, (SELECT MAX(Date_Time) FROM Junodc.dbo.S680T01F)) AND (SELECT MAX(Date_Time) FROM Junodc.dbo.S680T01F) GROUP BY STID SELECT STID, IIT, [DESC] AS IOTID FROM JunoCtrl.dbo.CtrlStation A WHERE PJid IN ('107038', '108023') AND IIT IS NOT NULL AND STid NOT IN (SELECT * FROM @OnlineSTID)"
+    },
+    {
+        "Name": "ref",
+        "SQLCommand": "SELECT STid,(SELECT IIT FROM JunoCtrl.dbo.CtrlStation WHERE STid = CTRLTABLE.STid) IIT,(SELECT [DESC] FROM JunoCtrl.dbo.CtrlStation WHERE STid = CTRLTABLE.STid) IOTID,Reference FROM JunoCtrl.dbo.CtrlSwitch CTRLTABLE"
+    },
+    {
+        "Name": "updateswitch",
+        "SQLCommand": "UPDATE JunoCtrl.dbo.CtrlSwitch SET @SName = @Switch WHERE STid IN (@STID)"
+    },
+    {
+        "Name": "updateref",
+        "SQLCommand": "UPDATE JunoCtrl.dbo.CtrlSwitch SET Reference = @ref WHERE STid IN (@STID)"
+    },
+    {
+        "Name": "sensorinfo",
+        "SQLCommand": "SELECT (SELECT PJid FROM JunoCtrl.dbo.CtrlStation where STid = Info.STID) ProjectID,STID,IIT,[DESC],Area,AreaType FROM JunoCtrl.dbo.CtrlStation Info WHERE STID = @STID"
+    },
+    {
+        "Name": "sensoritem",
+        "SQLCommand": "SELECT STid, Colno, Parameter, Unit FROM JunoCtrl.dbo.CtrlParameter Parameter WHERE STID = @STID"
+    },
+    {
+        "Name": "sensortable",
+        "SQLCommand": "SELECT dTable FROM JunoCtrl.dbo.CtrlStation where STID = @STID"
+    },
+    {
+        "Name": "sensorvalue",
+        "SQLCommand": "SELECT TOP 1 Date_Time, ProjID, STID, (SELECT STName FROM JunoCtrl.dbo.CtrlStation where STid = DataTable.STID) IIT, Value1, Value2, Value3, Value4, Value5, Value6, Value7, Value8, Value9, Value10, Value11, Value12, Value13, Value14, Value15, Value16 FROM @DATATABLE DataTable WHERE STID = @STID AND Date_Time >= DATEADD(MINUTE, -29, Format(GetDate(), N'yyyy-MM-dd HH:mm')) ORDER BY Date_Time DESC"
+    },
+    {
+        "Name": "chartmultiplesensor",
+        "SQLCommand": "SELECT (SELECT PJid FROM JunoCtrl.dbo.CtrlStation WHERE STid = CtrlStationTables.STid) ProjectID, STid, TableType  From JunoCtrl.dbo.CtrlStationTables CtrlStationTables Where IsGeneral=1  AND STid IN (SELECT STid FROM JunoCtrl.dbo.CtrlAccess WHERE GID = (SELECT GID FROM JunoCtrl.dbo.CtrlUser WHERE J_Admin = @account)) Order By ProjectID"
+    },
+    {
+        "Name":"login",
+        "SQLCommand":"SELECT ModifyPermissions, Type, Name, ProjectPermissions FROM [IOT].[dbo].[CfgIOTUser] TA, IOT.dbo.CfgIOTModifyPermission TB WHERE ID = @UID AND Password = @UPW AND TA.ModifyPermissions = TB.Modify"
+    },
+    {
+        "Name":"loginlog",
+        "SQLCommand":"INSERT INTO IOT.dbo.CfgIOTLoginLog VALUES(GETDATE(), @UID, @UPW, @Success, @IP, @Agent)"
+    }
+    
+]
