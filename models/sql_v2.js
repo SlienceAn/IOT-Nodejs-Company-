@@ -432,7 +432,6 @@ async function SelectInspection(Command, ReqData) {
             const request = await pool.request()
             request.input('start', sql.VarChar, ReqData['start'])
             request.input('end', sql.VarChar, ReqData['end'])
-            request.input('place',sql.VarChar,ReqData['place'])
             request.query(Command, (err, result) => {
                 console.log(err)
                 if (result) {

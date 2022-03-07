@@ -784,7 +784,21 @@ router.post("/record/Inspection", function (req, res, next) {
 //覆寫excel，回傳檔案位址
 router.route('/getExcel')
   .get((req, res) => {
-    const commandString = SQLConfig["record"]["excelEdit"]
+    let commandString = SQLConfig["record"]["excelEdit"]
+    switch (req.query.place) {
+      case "107038"://高雄500
+        commandString = commandString + "and IIT like '%O30%'";
+        break;
+      case "108023"://高雄750
+        commandString = commandString + "and IIT like '%800%'";
+        break;
+      case "110011"://雲林
+        commandString = commandString + "and IIT like 'YL%'";
+        break;
+      case "108064"://彰化
+        commandString = commandString + "and IIT like '500%' or IIT like '047%'";
+        break;
+    }
     sql.SelectInspection(commandString, req.query).then(result => {
       let value = lodash._.map(result, object =>
         lodash._.omit(object, ['BookID'])
@@ -827,13 +841,14 @@ router.route('/getExcel')
     }
     for (let i = 0; i < (req.body.params.data.length); i++) {
       ws.row(3 + i).setHeight(200)
-      for (let j = 0; j < (Object.keys(req.body.params.data[i]).length)-4; j++) {
+      for (let j = 0; j < (Object.keys(req.body.params.data[i]).length) - 4; j++) {
         ws.cell(3 + i, j + 1).string(Object.values(req.body.params.data[i])[j]).style(CellStyle)
       }
       try {
         for (let img = 0; img < 4; img++) {
+          console.log(img)
           ws.addImage({
-            path: process.cwd()+"/files/202111040005/west.png",
+            path: Object.values(photo[i]).map(el => el.replace('http://www.jsene.com/iotcentral/api', process.cwd()))[img],
             type: 'picture',
             position: {
               type: 'twoCellAnchor',
@@ -861,7 +876,8 @@ router.route('/getExcel')
         console.log(err)
         res.status(404)
       } else {
-        res.send(path.resolve() + '/public/text.xlsx')
+        res.setHeader("content-type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;charset=UTF-8")
+        res.download("public/text.xlsx")
       }
     })
   })
