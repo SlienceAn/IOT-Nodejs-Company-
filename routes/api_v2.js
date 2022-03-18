@@ -13,7 +13,8 @@ var xl = require("excel4node")
 var path = require('path')
 var From_Jsene = [];
 var commandString = "";
-
+var compress_images = require("compress-images")
+var sharp = require("sharp")
 var xml = {
   From_Jsene
 };
@@ -663,6 +664,52 @@ router.get("/record/photo", function (req, res, next) {
   }
   else res.sendStatus(400)
 })
+//測試壓縮圖片
+router.put("/test/photo", function (req, res) {
+  const form = new formidable({
+    multiples: true,
+    keepExtensions: true
+  })
+  const pir = "fileTest"
+  form.on('fileBegin', (name, file) => {
+    console.log("insert file")
+    const FileDir = process.cwd() + '\\public\\'
+    fs.mkdirSync(FileDir + pir)
+    file.path = FileDir + `\\${pir}\\` + name + '.' + file.type.split('/')[1]
+    console.log("---")
+  })
+  form.parse(req, (err, fields, files) => {
+    if (err) {
+      return res.send("upload error !")
+    } else {
+      console.log("...")
+      sharp('public/fileTest/testOne.jpeg')
+        .resize({ width: 1000, height: 1200 })
+        .rotate()
+        .toFile('files/fileTest/testOne.jpg')
+        .then(data => {
+          console.log(data)
+        })
+        .catch(err => {
+          console.log(err)
+        })
+      // compress_images(
+      //   `public/${pir}/*.{jpg,jpeg,JPG,JPEG,png}`,
+      //   `file/${pir}/`,
+      //   { compress_force: false, statistic: true, autoupdate: true },
+      //   false,
+      //   { jpg: { engine: "mozjpeg", command: ["-quality", "75"] } },
+      //   { png: { engine: "pngquant", command: ['--quality=30-60', '-o'] } },
+      //   { svg: { engine: false, command: false } },
+      //   { gif: { engine: false, command: false } },
+      //   function (error, completed, statistic) { 
+      //     console.log("statistic", statistic)
+      //   }
+      // )
+      res.json({ fields, files })
+    }
+  })
+})
 // 維護紀錄 - 照片上傳
 router.post("/record/photo", function (req, res, next) {
   if (req.query.stid && req.query.stid != null) {
@@ -846,9 +893,8 @@ router.route('/getExcel')
       }
       try {
         for (let img = 0; img < 4; img++) {
-          console.log(img)
           ws.addImage({
-            path: Object.values(photo[i]).map(el => el.replace('http://www.jsene.com/iotcentral/api', process.cwd()))[img],
+            path: process.cwd() + "/files/202111040005/north.png",
             type: 'picture',
             position: {
               type: 'twoCellAnchor',
@@ -877,7 +923,7 @@ router.route('/getExcel')
         res.status(404)
       } else {
         res.setHeader("content-type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;charset=UTF-8")
-        res.download("public/text.xlsx")
+        res.status(200).download("public/text.xlsx")
       }
     })
   })
@@ -1102,4 +1148,4 @@ router.post("/record/changing", function (req, res, next) {
   }
 });
 
-module.exports = router;
+module.exports = router;   

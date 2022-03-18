@@ -4,10 +4,12 @@
   "private": true,
   "scripts": {
     "start": "node ./bin/www",
-    "test": "nodemon node ./bin/www"
+    "test": "nodemon node ./bin/www",
+    "push": "git push https://github.com/SlienceAn/IOT-Nodejs-Company-.git"
   },
   "dependencies": {
     "body-parser": "^1.19.0",
+    "compress-images": "^2.0.5",
     "cookie-parser": "~1.4.4",
     "cors": "^2.8.5",
     "debug": "~2.6.9",
@@ -27,7 +29,9 @@
     "node-static": "^0.7.11",
     "node-windows": "^0.1.14",
     "nodemon": "^1.19.0",
+    "pngquant-bin": "^6.0.1",
     "pug": "2.0.0-beta11",
+    "sharp": "^0.30.3",
     "ws": "^7.1.1"
   }
 }
