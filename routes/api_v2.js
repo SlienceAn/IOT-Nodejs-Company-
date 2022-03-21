@@ -664,52 +664,50 @@ router.get("/record/photo", function (req, res, next) {
   }
   else res.sendStatus(400)
 })
-//測試壓縮圖片
+//測試壓縮圖片=>只能傳單一圖片...幹
 router.put("/test/photo", function (req, res) {
-  const form = new formidable({
-    multiples: true,
-    keepExtensions: true
-  })
-  const pir = "fileTest"
+  const { STID } = req.query
+  const form = new formidable(
+    {
+      keepExtensions: true,
+      multiples: true
+    }
+  )
   form.on('fileBegin', (name, file) => {
-    console.log("insert file")
-    const FileDir = process.cwd() + '\\public\\'
-    fs.mkdirSync(FileDir + pir)
-    file.path = FileDir + `\\${pir}\\` + name + '.' + file.type.split('/')[1]
-    console.log("---")
+    console.log(file)  
+    const FileDir = process.cwd() + `\\public\\${STID}\\`
+    fs.mkdirSync(FileDir)
+    fs.mkdirSync(process.cwd() + `\\files\\${STID}`)
+    file.path = FileDir + name + '.' + file.type.split('/')[1]
   })
   form.parse(req, (err, fields, files) => {
     if (err) {
       return res.send("upload error !")
     } else {
-      console.log("...")
-      sharp('public/fileTest/testOne.jpeg')
-        .resize({ width: 1000, height: 1200 })
+      sharp(`public/${STID}/testOne.jpeg`)
+        .resize({ width: 1500, height: 2000 })
         .rotate()
-        .toFile('files/fileTest/testOne.jpg')
+        .toFile(`files/${STID}/testOne.jpg`)
         .then(data => {
-          console.log(data)
+          fs.rmSync(`public/${STID}`, { recursive: true, force: true }, (err) => {
+            if (!err) {
+              res.json({ fields, files })
+            } else { 
+              res.send("發生錯誤=>" + err)
+            }
+          })
         })
         .catch(err => {
           console.log(err)
+          res.json({
+            err
+          })
         })
-      // compress_images(
-      //   `public/${pir}/*.{jpg,jpeg,JPG,JPEG,png}`,
-      //   `file/${pir}/`,
-      //   { compress_force: false, statistic: true, autoupdate: true },
-      //   false,
-      //   { jpg: { engine: "mozjpeg", command: ["-quality", "75"] } },
-      //   { png: { engine: "pngquant", command: ['--quality=30-60', '-o'] } },
-      //   { svg: { engine: false, command: false } },
-      //   { gif: { engine: false, command: false } },
-      //   function (error, completed, statistic) { 
-      //     console.log("statistic", statistic)
-      //   }
-      // )
-      res.json({ fields, files })
     }
   })
+
 })
+
 // 維護紀錄 - 照片上傳
 router.post("/record/photo", function (req, res, next) {
   if (req.query.stid && req.query.stid != null) {
