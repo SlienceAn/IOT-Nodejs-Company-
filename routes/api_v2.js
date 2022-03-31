@@ -664,7 +664,7 @@ router.get("/record/photo", function (req, res, next) {
   }
   else res.sendStatus(400)
 })
-//測試壓縮圖片=>只能傳單一圖片...幹
+//測試更改圖片尺寸=>測試用
 router.put("/test/photo", function (req, res) {
   const { STID } = req.query
   const form = new formidable(
@@ -674,38 +674,49 @@ router.put("/test/photo", function (req, res) {
     }
   )
   form.on('fileBegin', (name, file) => {
-    console.log(file)  
     const FileDir = process.cwd() + `\\public\\${STID}\\`
-    fs.mkdirSync(FileDir)
-    fs.mkdirSync(process.cwd() + `\\files\\${STID}`)
-    file.path = FileDir + name + '.' + file.type.split('/')[1]
-  })
-  form.parse(req, (err, fields, files) => {
-    if (err) {
-      return res.send("upload error !")
+    const testDir = process.cwd() + `\\files\\${STID}\\`
+    if (!fs.existsSync(FileDir) && !fs.existsSync(testDir)) {
+      fs.mkdirSync(FileDir)
+      fs.mkdirSync(testDir)
+      file.path = FileDir + name + '.' + file.type.split('/')[1]
     } else {
-      sharp(`public/${STID}/testOne.jpeg`)
-        .resize({ width: 1500, height: 2000 })
-        .rotate()
-        .toFile(`files/${STID}/testOne.jpg`)
-        .then(data => {
-          fs.rmSync(`public/${STID}`, { recursive: true, force: true }, (err) => {
-            if (!err) {
-              res.json({ fields, files })
-            } else { 
-              res.send("發生錯誤=>" + err)
-            }
-          })
-        })
-        .catch(err => {
-          console.log(err)
-          res.json({
-            err
-          })
-        })
+      file.path = FileDir + name + '.' + file.type.split('/')[1]
     }
   })
-
+  form.parse(req, async (err, fields, files) => {
+    if (err) {
+      return res.send("upload error!")
+    } else {
+      const cv = ["testOne", "testTwo"]
+      cv.map(el => sharp(`public/${STID}/${el}.jpeg`)
+        .resize({ width: 400, height: 600 })
+        .rotate()
+        .toFile(`files/${STID}/${el}.jpeg`)
+      )
+      // sharp(`public/${STID}/testOne.jpeg`)
+      //   .resize({ width: 1500, height: 2000 })
+      //   .rotate()
+      //   .toFile(`files/${STID}/testOne.jpeg`)
+      //   .then(data => {
+      //     setTimeout(() => {
+      //       console.log("sharp")
+      //     }, 4000)
+      //     fs.rmSync(`public/${STID}`, { recursive: true, force: true }, (err) => {
+      //       if (!err) {
+      //         console.log("刪除成功")
+      //       } else {
+      //         console.log("發生錯誤=>" + err)
+      //       }
+      //     })
+      //   })
+      //   .catch(err => {
+      //     res.json({
+      //       err
+      //     })
+      //   })
+    }
+  })
 })
 
 // 維護紀錄 - 照片上傳
