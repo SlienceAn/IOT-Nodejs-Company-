@@ -14,7 +14,8 @@ var path = require('path')
 var From_Jsene = [];
 var commandString = "";
 var compress_images = require("compress-images")
-var sharp = require("sharp")
+var sharp = require("sharp");
+const { constant } = require("lodash");
 var xml = {
   From_Jsene
 };
@@ -684,24 +685,21 @@ router.put("/test/photo", function (req, res) {
       file.path = FileDir + name + '.' + file.type.split('/')[1]
     }
   })
-  form.parse(req, async (err, fields, files) => {
+  form.parse(req, (err, fields, files) => {
     if (err) {
       return res.send("upload error!")
     } else {
-      const cv = ["testOne", "testTwo"]
-      cv.map(el => sharp(`public/${STID}/${el}.jpeg`)
-        .resize({ width: 400, height: 600 })
-        .rotate()
-        .toFile(`files/${STID}/${el}.jpeg`)
-      )
-      // sharp(`public/${STID}/testOne.jpeg`)
-      //   .resize({ width: 1500, height: 2000 })
-      //   .rotate()
-      //   .toFile(`files/${STID}/testOne.jpeg`)
-      //   .then(data => {
-      //     setTimeout(() => {
-      //       console.log("sharp")
-      //     }, 4000)
+      fs.readdir(process.cwd() + `\\public\\${STID}`, (err, content) => {
+        if (err) {
+          console.log("An error was occured!!", err)
+        } else {
+          content.map(el => sharp(`public/${STID}/${el}`)
+            .resize({ width: 800, height: 1200 })
+            .rotate()
+            .toFile(`files/${STID}/${el}`)
+          )
+        }
+      })
       //     fs.rmSync(`public/${STID}`, { recursive: true, force: true }, (err) => {
       //       if (!err) {
       //         console.log("刪除成功")
@@ -709,12 +707,6 @@ router.put("/test/photo", function (req, res) {
       //         console.log("發生錯誤=>" + err)
       //       }
       //     })
-      //   })
-      //   .catch(err => {
-      //     res.json({
-      //       err
-      //     })
-      //   })
     }
   })
 })
