@@ -5,7 +5,6 @@ var path = require('path');
 var cookieParser = require('cookie-parser');
 var session = require('express-session');
 var cors = require('cors')
-var static = require('node-static')
 require('./models/sql').ConnectSQL();
 require('./models/sql_v2').ConnectSQL();
 //var Socket = require('./models/websocket');

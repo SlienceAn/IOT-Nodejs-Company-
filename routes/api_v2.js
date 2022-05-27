@@ -15,7 +15,7 @@ var From_Jsene = [];
 var commandString = "";
 var compress_images = require("compress-images")
 var sharp = require("sharp");
-const { constant } = require("lodash");
+const { constant, indexOf } = require("lodash");
 var xml = {
   From_Jsene
 };
@@ -392,6 +392,7 @@ router.post("/sensor/setting", function (req, res, next) {
         if (ChangeSTID) {
           Content += "ST" + ChangeSTID + "!";
         }
+        console.log(Content)
         Setting.Write(ProjectID, STID, Content);
         ReqData["Content"] = Content;
         commandString = SQLConfig["sensor"]["settinglog"];
@@ -665,51 +666,73 @@ router.get("/record/photo", function (req, res, next) {
   }
   else res.sendStatus(400)
 })
-//測試更改圖片尺寸=>測試用
-router.put("/test/photo", function (req, res) {
-  const { STID } = req.query
-  const form = new formidable(
-    {
-      keepExtensions: true,
-      multiples: true
-    }
-  )
-  form.on('fileBegin', (name, file) => {
-    const FileDir = process.cwd() + `\\public\\${STID}\\`
-    const testDir = process.cwd() + `\\files\\${STID}\\`
-    if (!fs.existsSync(FileDir) && !fs.existsSync(testDir)) {
-      fs.mkdirSync(FileDir)
-      fs.mkdirSync(testDir)
-      file.path = FileDir + name + '.' + file.type.split('/')[1]
-    } else {
-      file.path = FileDir + name + '.' + file.type.split('/')[1]
-    }
-  })
-  form.parse(req, (err, fields, files) => {
-    if (err) {
-      return res.send("upload error!")
-    } else {
-      fs.readdir(process.cwd() + `\\public\\${STID}`, (err, content) => {
-        if (err) {
-          console.log("An error was occured!!", err)
-        } else {
-          content.map(el => sharp(`public/${STID}/${el}`)
-            .resize({ width: 800, height: 1200 })
-            .rotate()
-            .toFile(`files/${STID}/${el}`)
-          )
-        }
-      })
-      //     fs.rmSync(`public/${STID}`, { recursive: true, force: true }, (err) => {
-      //       if (!err) {
-      //         console.log("刪除成功")
-      //       } else {
-      //         console.log("發生錯誤=>" + err)
-      //       }
-      //     })
-    }
-  })
+//測試API-delete ok
+router.put("/avid", function async(req, res) {
+  const { data } = req.body
+  data.map(el => delete el["check"])
+  console.log(data)
+  res.json(data)
 })
+//測試更改圖片尺寸=>測試用
+// router.put("/test/photo", function (req, res) {
+//   const { STID } = req.query
+//   const form = new formidable(
+//     {
+//       keepExtensions: true,
+//       multiples: true
+//     }
+//   )
+//   form.on('fileBegin', (name, file) => {
+//     const FileDir = process.cwd() + `\\public\\${STID}\\`
+//     const testDir = process.cwd() + `\\files\\${STID}\\`
+//     if (!fs.existsSync(FileDir) && !fs.existsSync(testDir)) {
+//       fs.mkdirSync(FileDir)
+//       fs.mkdirSync(testDir)
+//       file.path = FileDir + name + '.' + file.type.split('/')[1]
+//     } else {
+//       file.path = FileDir + name + '.' + file.type.split('/')[1]
+//     }
+//   })
+//   form.parse(req, (err, fields, files) => {
+//     if (err) {
+//       return res.send("upload error!")
+//     } else {
+//       fs.readdir(process.cwd() + `\\public\\${STID}`, (err, content) => {
+//         if (err) {
+//           console.log("An error was occured!!", err)
+//         } else {
+//           content.map(el => sharp(`public/${STID}/${el}`)
+//             .resize({ width: 800, height: 1200 })
+//             .rotate()
+//             .toFile(`files/${STID}/${el}`)
+//           )
+//         }
+//       })
+//       fs.rmSync(`public/${STID}`, { recursive: true, force: true }, (err) => {
+//         if (!err) {
+//           console.log("刪除成功")
+//         } else {
+//           console.log("發生錯誤=>" + err)
+//         }
+//       })
+//     }
+//   })
+// })
+//測試用
+// router.put("/test/avid", function (req, res) {
+//   const { id } = req.query;
+//   if (id.includes("A")) {
+//     res.json({
+//       id,
+//       status: false
+//     })
+//   } else {
+//     res.json({
+//       id,
+//       status: true
+//     })
+//   }
+// })
 
 // 維護紀錄 - 照片上傳
 router.post("/record/photo", function (req, res, next) {
@@ -825,6 +848,7 @@ router.post("/record/Inspection", function (req, res, next) {
         res.sendStatus(401);
       }
     })
+
   } else {
     res.sendStatus(401);
   }
@@ -844,7 +868,7 @@ router.route('/getExcel')
         commandString = commandString + "and IIT like 'YL%'";
         break;
       case "108064"://彰化
-        commandString = commandString + "and IIT like '500%' or IIT like '047%'";
+        commandString = commandString + "and (IIT like '500%' or IIT like '047%' or IIT like 'CG%')";
         break;
     }
     sql.SelectInspection(commandString, req.query).then(result => {
@@ -895,7 +919,7 @@ router.route('/getExcel')
       try {
         for (let img = 0; img < 4; img++) {
           ws.addImage({
-            path: process.cwd() + "/files/202111040005/north.png",
+            path: process.cwd() + "/files/202203290018/tailwind.png",
             type: 'picture',
             position: {
               type: 'twoCellAnchor',
@@ -928,6 +952,23 @@ router.route('/getExcel')
       }
     })
   })
+//更改ModelType值，產生命令檔
+router.post('/modelType', function (req, res, next) {
+  let content = "";
+  if (req.body) {
+    content = "MO" + req.body.modelType + "!" + "ASREBOT"
+    Setting.Write(req.body.pjid, req.body.stid, content)
+    res.json({
+      success: true,
+      message: "修改成功"
+    })
+  } else {
+    res.json({
+      success: false,
+      message: "修改失敗"
+    })
+  }
+})
 
 function CheckAccountPermission(ReqData) {
   return new Promise(async resolve => {
@@ -954,6 +995,7 @@ function DateStr(AddHour) {
   if (AddHour) DateNow.setHours(DateNow.getHours() + AddHour)
   var Year = DateNow.getFullYear();
   var Month = DateNow.getMonth() + 1;
+
   var Day = DateNow.getDate();
   var Hour = DateNow.getHours();
   var Minutes = DateNow.getMinutes();
@@ -1148,5 +1190,6 @@ router.post("/record/changing", function (req, res, next) {
     });
   }
 });
+module.exports = router;
 
-module.exports = router;   
+
