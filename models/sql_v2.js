@@ -479,6 +479,9 @@ async function UpdateInspection(Command, ReqData) {
 }
 //插入圖片路徑
 async function InsertPhoto(Command, ReqData) {
+    console.log(ReqData)
+    console.log(ReqData.PhotoPath[2])
+
     return new Promise(async (resolve) => {
         try {
             if (pool == null) {
@@ -486,12 +489,11 @@ async function InsertPhoto(Command, ReqData) {
             }
             const request = await pool.request()
             request.input('BookID', sql.VarChar, ReqData['BookID'])
-            request.input('East', sql.NVarChar,ReqData['PhotoPath'][0])
-            request.input('South', sql.NVarChar,ReqData['PhotoPath'][1])
+            request.input('East', sql.NVarChar, ReqData['PhotoPath'][0])
+            request.input('South', sql.NVarChar, ReqData['PhotoPath'][1])
             request.input('North', sql.NVarChar, ReqData['PhotoPath'][2])
             request.input('West', sql.NVarChar, ReqData['PhotoPath'][3])
             request.query(Command, (err, result) => {
-                console.log(err)
                 if (result) {
                     if (result.rowsAffected) {
                         if (result.rowsAffected[0] > 0) {

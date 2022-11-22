@@ -13,8 +13,6 @@ var xl = require("excel4node")
 var path = require('path')
 var From_Jsene = [];
 var commandString = "";
-var compress_images = require("compress-images")
-var sharp = require("sharp");
 const { constant, indexOf } = require("lodash");
 var xml = {
   From_Jsene
@@ -22,14 +20,15 @@ var xml = {
 
 var JSESSIONID = null
 var isTestMode = true;
-// get前置檢查
+
+//get前置檢查
 router.get("/*", function (req, res, next) {
   if (isTestMode) JSESSIONID = req.headers["jsessionid"]
   else JSESSIONID = req.cookies.JSESSIONID
   if (JSESSIONID === null) res.send(401)
   else next()
 })
-// post前置檢查
+//post前置檢查
 router.post("/*", function (req, res, next) {
   if (req.path.includes('login') || req.headers["jsessionid"] || req.cookies.JSESSIONID) {
     if (isTestMode) JSESSIONID = req.headers["jsessionid"]
@@ -38,7 +37,6 @@ router.post("/*", function (req, res, next) {
   } else {
     res.sendStatus(401)
   }
-
 })
 // 登入
 router.post("/login", function (req, res, next) {
@@ -268,47 +266,78 @@ router.get("/sensor/setting", function (req, res, next) {
                 ColNo.push(parseInt(item) - 1)
               })
               var ContentStr = ''
-              ItemObject['Content'].forEach(item => {
-                var ChannelStr = item.substring(0, 4)
-                var Channel = parseInt(item.substring(2, 4))
-                if (ItemObject['Parameter'][Channel]) {
-                  var NewStr;
-                  if (ChannelStr.includes('CS'))
-                    NewStr = ItemObject['Parameter'][Channel] + " 寫入記憶體"
-                  else {
-                    NewStr = item.replace(ChannelStr, ItemObject['Parameter'][Channel] + ' ')
+              ItemObject.Content.map((el, idx) => {
+                let NewStr = ""
+                if (el !== "") {
+                  if (el.substring(0, 4).includes('CS')) {
+                    ContentStr += ItemObject.Parameter[idx] + " 寫入記憶體" + ', '
+                  }
+                  if (el.substring(0, 4).includes('CT')) {
+                    NewStr = el.replace(el.substring(0, 4), ItemObject.Parameter[idx] + ' ')
                     NewStr = NewStr.replace('ZV', 'ZV ')
                     NewStr = NewStr.replace('ZC', 'ZC ')
                     NewStr = NewStr.replace('SV', 'SV ')
                     NewStr = NewStr.replace('SC', 'SC ')
+                    ContentStr += NewStr + ', '
                   }
-                  ContentStr += NewStr + ', '
-                }
-                if (item.includes('ASREPOT')) {
-                  var NewStr = item.replace("ASREPOT", "修改更新參數間隔為: ");
-                  NewStr += " 分鐘"
-                  ContentStr += NewStr + ', '
-                }
-                if (item.includes('ST')) {
-                  var NewStr = item.replace("ST", "寫入測站代碼: ");
-                  ContentStr += NewStr + ', '
-                }
-                if (item.includes('WS')) {
-                  var NewStr = item.replace("WS", "寫入WIFI帳號: ");
-                  ContentStr += NewStr + ', '
-                }
-                if (item.includes('WP')) {
-                  var NewStr = item.replace("WS", "寫入WIFI密碼: ");
-                  ContentStr += NewStr + ', '
-                }
-                if (item.includes('ASREBOT')) {
-                  var NewStr = item.replace("ASREBOT", "重新開機");
-                  ContentStr += NewStr + ', '
+                  if (el.includes('ASREPOT')) {
+                    ContentStr += el.replace("ASREPOT", "修改更新參數間隔為: ") + " 分鐘,"
+                  }
+                  if (el.includes('ST')) {
+                    ContentStr += el.replace("ST", "寫入測站代碼: ") + ', '
+                  }
+                  if (el.includes('WS')) {
+                    ContentStr += el.replace("WS", "寫入WIFI帳號: ") + ', '
+                  }
+                  if (el.includes('WP')) {
+                    ContentStr += el.replace("WS", "寫入WIFI密碼: ") + ', '
+                  }
+                  if (el.includes('ASREBOT')) {
+                    ContentStr += el.replace("ASREBOT", "重新開機") + ', '
+                  }
                 }
               })
+              // ItemObject['Content'].forEach(item => {
+              //   var ChannelStr = item.substring(0, 4)
+              //   var Channel = parseInt(item.substring(2, 4))
+              //   if (ItemObject['Parameter'][Channel]) {
+              //     var NewStr;
+              //     if (ChannelStr.includes('CS')) NewStr = ItemObject['Parameter'][Channel] + " 寫入記憶體"
+              //     else {
+              //       NewStr = item.replace(ChannelStr, ItemObject['Parameter'][Channel] + ' ')
+              //       NewStr = NewStr.replace('ZV', 'ZV ')
+              //       NewStr = NewStr.replace('ZC', 'ZC ')
+              //       NewStr = NewStr.replace('SV', 'SV ')
+              //       NewStr = NewStr.replace('SC', 'SC ')
+              //     }
+              //     ContentStr += NewStr + ', '
+              //   }
+              //   if (item.includes('ASREPOT')) {
+              //     var NewStr = item.replace("ASREPOT", "修改更新參數間隔為: ");
+              //     NewStr += " 分鐘"
+              //     ContentStr += NewStr + ', '
+              //   }
+              //   if (item.includes('ST')) {
+              //     var NewStr = item.replace("ST", "寫入測站代碼: ");
+              //     ContentStr += NewStr + ', '
+              //   }
+              //   if (item.includes('WS')) {
+              //     var NewStr = item.replace("WS", "寫入WIFI帳號: ");
+              //     ContentStr += NewStr + ', '
+              //   }
+              //   if (item.includes('WP')) {
+              //     var NewStr = item.replace("WS", "寫入WIFI密碼: ");
+              //     ContentStr += NewStr + ', '
+              //   }
+              //   if (item.includes('ASREBOT')) {
+              //     var NewStr = item.replace("ASREBOT", "重新開機");
+              //     ContentStr += NewStr + ', '
+              //   }
+              // })
               if (ContentStr.endsWith(', ')) {
                 ContentStr = ContentStr.substring(0, ContentStr.length - 2)
               }
+              console.log(ContentStr)
               ItemObject['Content'] = ContentStr
               delete ItemObject.ColNo
               delete ItemObject.Parameter
@@ -666,76 +695,9 @@ router.get("/record/photo", function (req, res, next) {
   }
   else res.sendStatus(400)
 })
-//測試API-delete ok
-router.put("/avid", function async(req, res) {
-  const { data } = req.body
-  data.map(el => delete el["check"])
-  console.log(data)
-  res.json(data)
-})
-//測試更改圖片尺寸=>測試用
-// router.put("/test/photo", function (req, res) {
-//   const { STID } = req.query
-//   const form = new formidable(
-//     {
-//       keepExtensions: true,
-//       multiples: true
-//     }
-//   )
-//   form.on('fileBegin', (name, file) => {
-//     const FileDir = process.cwd() + `\\public\\${STID}\\`
-//     const testDir = process.cwd() + `\\files\\${STID}\\`
-//     if (!fs.existsSync(FileDir) && !fs.existsSync(testDir)) {
-//       fs.mkdirSync(FileDir)
-//       fs.mkdirSync(testDir)
-//       file.path = FileDir + name + '.' + file.type.split('/')[1]
-//     } else {
-//       file.path = FileDir + name + '.' + file.type.split('/')[1]
-//     }
-//   })
-//   form.parse(req, (err, fields, files) => {
-//     if (err) {
-//       return res.send("upload error!")
-//     } else {
-//       fs.readdir(process.cwd() + `\\public\\${STID}`, (err, content) => {
-//         if (err) {
-//           console.log("An error was occured!!", err)
-//         } else {
-//           content.map(el => sharp(`public/${STID}/${el}`)
-//             .resize({ width: 800, height: 1200 })
-//             .rotate()
-//             .toFile(`files/${STID}/${el}`)
-//           )
-//         }
-//       })
-//       fs.rmSync(`public/${STID}`, { recursive: true, force: true }, (err) => {
-//         if (!err) {
-//           console.log("刪除成功")
-//         } else {
-//           console.log("發生錯誤=>" + err)
-//         }
-//       })
-//     }
-//   })
-// })
-//測試用
-// router.put("/test/avid", function (req, res) {
-//   const { id } = req.query;
-//   if (id.includes("A")) {
-//     res.json({
-//       id,
-//       status: false
-//     })
-//   } else {
-//     res.json({
-//       id,
-//       status: true
-//     })
-//   }
-// })
-
 // 維護紀錄 - 照片上傳
 router.post("/record/photo", function (req, res, next) {
+
   if (req.query.stid && req.query.stid != null) {
     var ReqData = {
       PJID: '',
@@ -756,7 +718,7 @@ router.post("/record/photo", function (req, res, next) {
                 return res.send('{"status":500, "message": "' + err + '"}')
               } else {
                 commandString = SQLConfig["record"]["maintainphotolog"];
-                commandStringPhoto = SQLConfig["record"]["imgInsert"]
+                var commandStringPhoto = SQLConfig["record"]["imgInsert"]
                 for (var Key in files) {
                   ReqData.PhotoList += PhotoNameParse(Key) + ','
                 }
@@ -875,7 +837,14 @@ router.route('/getExcel')
       let value = lodash._.map(result, object =>
         lodash._.omit(object, ['BookID'])
       )
-      res.status('200').json(value)
+      let data = [];
+      for (const i in result) {
+        data.push({
+          BookID: result[i].BookID,
+          result: value[i]
+        })
+      }
+      res.status('200').json(data)
     })
   })
   .post((req, res) => {
@@ -969,7 +938,6 @@ router.post('/modelType', function (req, res, next) {
     })
   }
 })
-
 function CheckAccountPermission(ReqData) {
   return new Promise(async resolve => {
     try {
@@ -995,7 +963,6 @@ function DateStr(AddHour) {
   if (AddHour) DateNow.setHours(DateNow.getHours() + AddHour)
   var Year = DateNow.getFullYear();
   var Month = DateNow.getMonth() + 1;
-
   var Day = DateNow.getDate();
   var Hour = DateNow.getHours();
   var Minutes = DateNow.getMinutes();
@@ -1113,7 +1080,6 @@ router.get("/compare", function (req, res, next) {
     /@DATATABLE/g,
     ReqData["Table"]
   );
-
   // console.log(ReqData);
   sql.CompareRecord(commandString, ReqData).then(result => {
     if (result) {
