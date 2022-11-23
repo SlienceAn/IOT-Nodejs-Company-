@@ -267,13 +267,26 @@ router.get("/sensor/setting", function (req, res, next) {
               })
               var ContentStr = ''
               ItemObject.Content.map((el, idx) => {
+                let Channel = parseInt(el.substring(2, 4))
+                let codeString = el.substring(0, 4)
                 let NewStr = ""
                 if (el !== "") {
-                  if (el.substring(0, 4).includes('CS')) {
-                    ContentStr += ItemObject.Parameter[idx] + " 寫入記憶體" + ', '
+                  if (codeString.includes('CS') && ItemObject.Parameter[Channel]) {
+                    ContentStr += ItemObject.Parameter[Channel] + " 寫入記憶體" + ', '
                   }
-                  if (el.substring(0, 4).includes('CT')) {
-                    NewStr = el.replace(el.substring(0, 4), ItemObject.Parameter[idx] + ' ')
+                  if (codeString.includes('CS') && !ItemObject.Parameter[Channel]) {
+                    ContentStr += "測項5寫入記憶體, "
+                  }
+                  if (codeString.includes('CT') && ItemObject.Parameter[Channel]) {
+                    NewStr = el.replace(el.substring(0, 4), ItemObject.Parameter[Channel] + ' ')
+                    NewStr = NewStr.replace('ZV', 'ZV ')
+                    NewStr = NewStr.replace('ZC', 'ZC ')
+                    NewStr = NewStr.replace('SV', 'SV ')
+                    NewStr = NewStr.replace('SC', 'SC ')
+                    ContentStr += NewStr + ', '
+                  }
+                  if (codeString.includes('CT') && !ItemObject.Parameter[Channel]) {
+                    NewStr = el.replace(el.substring(0, 4), "測項5 ")
                     NewStr = NewStr.replace('ZV', 'ZV ')
                     NewStr = NewStr.replace('ZC', 'ZC ')
                     NewStr = NewStr.replace('SV', 'SV ')
@@ -337,7 +350,6 @@ router.get("/sensor/setting", function (req, res, next) {
               if (ContentStr.endsWith(', ')) {
                 ContentStr = ContentStr.substring(0, ContentStr.length - 2)
               }
-              console.log(ContentStr)
               ItemObject['Content'] = ContentStr
               delete ItemObject.ColNo
               delete ItemObject.Parameter
