@@ -19,7 +19,7 @@ app.use(session({
     saveUninitialized: false,
     secret: 'jsene'
 }));
-
+app.use(express.json({ limit: '50mb' }))
 app.set('views', path.join(__dirname, 'views'));
 app.set('view engine', 'pug');
 

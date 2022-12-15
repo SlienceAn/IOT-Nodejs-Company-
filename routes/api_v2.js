@@ -20,7 +20,6 @@ var xml = {
 
 var JSESSIONID = null
 var isTestMode = true;
-
 //get前置檢查
 router.get("/*", function (req, res, next) {
   if (isTestMode) JSESSIONID = req.headers["jsessionid"]
@@ -274,8 +273,10 @@ router.get("/sensor/setting", function (req, res, next) {
                   if (codeString.includes('CS') && ItemObject.Parameter[Channel]) {
                     ContentStr += ItemObject.Parameter[Channel] + " 寫入記憶體" + ', '
                   }
-                  if (codeString.includes('CS') && !ItemObject.Parameter[Channel]) {
-                    ContentStr += "測項5寫入記憶體, "
+                  if (codeString.includes('CS') && ItemObject.Parameter[Channel] === undefined) {
+                    if (Channel === 4) {
+                      ContentStr += "TVOCs寫入記憶體, "
+                    }
                   }
                   if (codeString.includes('CT') && ItemObject.Parameter[Channel]) {
                     NewStr = el.replace(el.substring(0, 4), ItemObject.Parameter[Channel] + ' ')
@@ -285,8 +286,10 @@ router.get("/sensor/setting", function (req, res, next) {
                     NewStr = NewStr.replace('SC', 'SC ')
                     ContentStr += NewStr + ', '
                   }
-                  if (codeString.includes('CT') && !ItemObject.Parameter[Channel]) {
-                    NewStr = el.replace(el.substring(0, 4), "測項5 ")
+                  if (codeString.includes('CT') && ItemObject.Parameter[Channel] === undefined) {
+                    if (Channel === 4) {
+                      NewStr = el.replace(el.substring(0, 4), "TVOCs ")
+                    }
                     NewStr = NewStr.replace('ZV', 'ZV ')
                     NewStr = NewStr.replace('ZC', 'ZC ')
                     NewStr = NewStr.replace('SV', 'SV ')
@@ -861,7 +864,7 @@ router.route('/getExcel')
   })
   .post((req, res) => {
     let photo = lodash._.map(req.body.params.data, object =>
-      lodash._.pick(object, ['East', 'South', 'North', 'West'])
+      lodash._.pick(object, ['East', 'West', 'South', 'North'])
     )
     const wb = new xl.Workbook();
     let ws = wb.addWorksheet('工作頁1');
@@ -900,7 +903,7 @@ router.route('/getExcel')
       try {
         for (let img = 0; img < 4; img++) {
           ws.addImage({
-            path: process.cwd() + "/files/202203290018/tailwind.png",
+            path: Object.values(photo[i]).map(el => el.replace('http://www.jsene.com/iotcentral/api', process.cwd()))[img],
             type: 'picture',
             position: {
               type: 'twoCellAnchor',
