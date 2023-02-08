@@ -712,7 +712,6 @@ router.get("/record/photo", function (req, res, next) {
 })
 // 維護紀錄 - 照片上傳
 router.post("/record/photo", function (req, res, next) {
-
   if (req.query.stid && req.query.stid != null) {
     var ReqData = {
       PJID: '',
@@ -972,7 +971,6 @@ function CheckAccountPermission(ReqData) {
     }
   });
 }
-
 function DateStr(AddHour) {
   var DateNow = new Date(Date.now())
   if (AddHour) DateNow.setHours(DateNow.getHours() + AddHour)
@@ -984,7 +982,6 @@ function DateStr(AddHour) {
   var indexDateString = Year + "-" + Month + "-" + Day + " " + Hour + ":" + Minutes + ":00";
   return indexDateString;
 }
-
 function PhotoNameParse(KeyName) {
   var ReturnStr = ""
   switch (KeyName) {
@@ -1021,7 +1018,6 @@ function PhotoNameParse(KeyName) {
   }
   return ReturnStr
 }
-
 function SaveFile(path, file) {
   fs.readFile(file.path, (err, data) => {
     if (err) { }
