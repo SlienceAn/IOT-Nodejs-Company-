@@ -9,6 +9,7 @@ require('./models/sql').ConnectSQL();
 require('./models/sql_v2').ConnectSQL();
 //var Socket = require('./models/websocket');
 var api_v2Router = require('./routes/api_v2');
+var api_AIOT = require('./routes/api_AIOT');
 var app = express();
 
 app.use(cors({
@@ -38,7 +39,7 @@ app.use(function (req, res, next) {
 });
 
 app.use('/api_v2', api_v2Router);
-
+app.use('/api_AIOT', api_AIOT);
 // catch 404 and forward to error handler
 app.use(function (req, res, next) {
     next(createError(404));
