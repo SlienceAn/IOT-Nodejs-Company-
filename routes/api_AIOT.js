@@ -2,8 +2,6 @@ const express = require("express");
 const router = express.Router();
 const path = require("path");
 const sql = require("mssql");
-
-let pool;
 const config = {
     user: 'tingan',
     password: 'wu/60',
@@ -31,7 +29,16 @@ router.route("/")
         }
     })
     .post(function (req, res, next) {
-        console.log(req.body)
-        res.status(200).send("POST");
+        new sql.ConnectionPool(config).connect().then(pool => {
+            return pool
+                .request()
+                .query(`Update [AIOT].[dbo].[ctrlStation] 
+                        set actSWOnLine = ${parseInt(req.body.status)},refSWAIOT = ${req.body.refStid} 
+                        where STID='${req.body.stid}'`)
+        }).then(result => {
+            res.status(200).send("success!!");
+        }).catch(err => {
+            res.status(500).send("更新失敗," + err)
+        })
     })
 module.exports = router;
