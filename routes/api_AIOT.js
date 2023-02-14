@@ -12,22 +12,20 @@ router.route("/")
         const pool = new sql.ConnectionPool(config);
         const poolConnect = pool.connect();
         await poolConnect;
-        const queryGroup = req.query.stid.split(",");
-        let rows = await Promise.all(queryGroup.map(async (el) => {
-            try {
-                const result = await pool.request()
-                    .input('stid', sql.VarChar, el)
-                    .query(`SELECT 
+        let queryGroup = req.query.stid.split(",").join("','");
+        queryGroup = "'".concat(queryGroup, "'")
+        try {
+            const result = await pool.request()
+                .query(`SELECT 
                         [STID],
                         [STName_TW],[actSWOnLine]
                         FROM [AIOT].[dbo].[ctrlStation] 
-                        where stid = @stid`)
-                return result.recordset[0];
-            } catch (err) {
-                res.status(500).send("查詢失敗," + err)
-            }
-        }))
-        res.status(200).json(rows)
+                        where stid in (${queryGroup})`)
+            const rows = result.recordset;
+            res.status(200).json(rows)
+        } catch (err) {
+            res.status(500).send("查詢失敗," + err)
+        }
     })
     .post(async function (req, res) {
         const pool = new sql.ConnectionPool(config);
