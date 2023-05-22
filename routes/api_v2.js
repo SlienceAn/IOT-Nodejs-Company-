@@ -17,11 +17,18 @@ const { constant, indexOf } = require("lodash");
 var xml = {
   From_Jsene
 };
-
+//AIOT Demo
+var demo_sql = require("mssql")
+const config = {
+  user: 'sa',
+  password: 'T-Pd/2H7K+U787QYT',
+  server: '192.168.3.212',
+  port: 1433
+}
 var JSESSIONID = null
 var isTestMode = true;
 //get前置檢查
-router.get("/*", function (req, res, next) {
+router.get("/", function (req, res, next) {
   if (isTestMode) JSESSIONID = req.headers["jsessionid"]
   else JSESSIONID = req.cookies.JSESSIONID
   if (JSESSIONID === null) res.send(401)
@@ -185,7 +192,6 @@ router.get("/sensor/item/:stid", function (req, res, next) {
 });
 // 感測器 最新測值
 router.get("/sensor/value/:stid/:pjid", function (req, res, next) {
-  console.log(req.params)
   var commandString = SQLConfig["sensor"]["pjid"];
   var ReqData = {
     SessionID: JSESSIONID,
@@ -841,7 +847,7 @@ router.route('/getExcel')
         commandString = commandString + "and IIT like '%800%'";
         break;
       case "110011"://雲林
-        commandString = commandString + "and IIT like 'YL%'";
+        commandString = commandString + "and (IIT like 'YL%' or IIT like 'TW%' or IIT like 'JS%')";
         break;
       case "108064"://彰化
         commandString = commandString + "and (IIT like '500%' or IIT like '047%' or IIT like 'CG%')";
@@ -1167,6 +1173,207 @@ router.post("/record/changing", function (req, res, next) {
     });
   }
 });
+//----------------------------------------------------------
+//AIOT-JUNO--不同專案
+router.route("/AIOT")
+  .get(async function (req, res) {
+    if (!req.query.stid) {
+      res.status(404).send("未接收參數")
+    } else {
+      const pool = new demo_sql.ConnectionPool(config);
+      const poolConnect = pool.connect();
+      await poolConnect;
+      let queryGroup = req.query.stid.split(",").join("','");
+      queryGroup = "'".concat(queryGroup, "'")
+      try {
+        const result = await pool.request()
+          .query(`SELECT 
+                        [STID],
+                        [STName_TW],[actSWOnLine]
+                        FROM [AIOT].[dbo].[ctrlStation] 
+                        where stid in (${queryGroup})`)
+        const rows = result.recordset;
+        res.status(200).json(rows)
+      } catch (err) {
+        res.status(500).send("查詢失敗," + err)
+      }
+    }
+  })
+  .post(async function (req, res) {
+    const pool = new demo_sql.ConnectionPool(config);
+    const poolConnect = pool.connect();
+    await poolConnect;
+    let rows = await Promise.all(req.body.map(async el => {
+      try {
+        const result = await pool.request()
+          .input('stid', demo_sql.VarChar, el.stid)
+          .input('status', demo_sql.VarChar, el.status)
+          .input('refStid', demo_sql.VarChar, el.refStid)
+          .input('swch5', demo_sql.VarChar, el.swch5)
+          .input('swch6', demo_sql.VarChar, el.swch6)
+          .input('swch7', demo_sql.VarChar, el.swch7)
+          .input('swch8', demo_sql.VarChar, el.swch8)
+          .query(`Update [AIOT].[dbo].[ctrlStation] 
+                    set 
+                    actSWOnLine = @status,
+                    refSWAIOT = @refStid,
+                    refSWCh5 = @swch5,
+                    refSWCh6 = @swch6,
+                    refSWCh7 = @swch7,
+                    refSWCh8 = @swch8
+                    where STID = @stid`)
+        return result;
+      } catch (err) {
+        res.status(500).send("更新失敗," + err)
+      }
+      res.status(200).json(rows)
+    }))
+  })
+//501-高雄500 107038
+//502-高雄800 108023
+//503-彰化 108064
+//504-雲林 110011
+//cfgModel=>撈型號決定測項
+const TableReturn = (id) => {
+  switch (id) { //專案代碼換算表格
+    case "107038":
+      return `S501`
+    case "108023":
+      return `S502`
+    case "108064":
+      return `S503`
+    case "110011":
+      return `S504`
+  }
+}
+router.put("/AIOT/Station", async (req, res) => {
+  const { pjid, stid } = req.query
+  const pool = new demo_sql.ConnectionPool(config);
+  const poolConnect = pool.connect();
+  await poolConnect;
+  try {
+    const result = await pool.request()
+      .query(`SELECT 
+      [ProjID]
+       ,[STID]
+       ,[STName]
+       ,[STName_TW]
+       ,[STName_CN]
+       ,[geoLat]
+       ,[geoLng]
+   FROM [AIOT].[dbo].[ctrlStation]
+   where ProjID = ${pjid}`)
+    const rows = result.recordset;
+    res.status(200).json(rows)
+  } catch (error) {
+    res.status(500).send("查詢失敗, " + error)
+  }
+})
+//撈取詳細，預設T01
+router.put("/AIOT/Station/data", async (req, res) => {
+  const { id, stid, stime, etime, item } = req.query;
+  const tableStartT01 = (new Date(stime).getMonth() + 1) < 10 ? new Date(stime).getFullYear() + "0" + (new Date(stime).getMonth() + 1) : new Date(stime).getFullYear() + (new Date(stime).getMonth() + 1).toString()
+  const tableEndT01 = (new Date(etime).getMonth() + 1) < 10 ? new Date(etime).getFullYear() + "0" + (new Date(etime).getMonth() + 1) : new Date(etime).getFullYear() + (new Date(etime).getMonth() + 1).toString()
+  const sTimeformat = moment(new Date(stime)).utc().format("YYYY-MM-DD HH:mm")
+  const eTimeformat = moment(new Date(etime)).utc().format("YYYY-MM-DD HH:mm")
+  const pool = new demo_sql.ConnectionPool(config);
+  const poolConnect = pool.connect();
+  await poolConnect;
+  if (stime === 'Invalid Date' || etime === 'Invalid Date') {
+    res.status(404).send("錯誤的日期格式")
+    return
+  }
+  const getSQL = async (stid) => {
+    let sqlItem;
+    try {
+      const result = await pool.request()
+        .query(`SELECT  
+         [ParID1]
+        ,[ParID2]
+        ,[ParID3]
+        ,[ParID4]
+        ,[ParID5]
+        ,[ParID6]
+        ,[ParID7]
+        ,[ParID8]
+    FROM [AIOT].[dbo].[cfgModel] inner join  
+    [AIOT].[dbo].[ctrlStation] on [AIOT].[dbo].[cfgModel].Model =[AIOT].[dbo].[ctrlStation].Model where STID ='${stid}'`)
+      sqlItem = result.recordset;
+    } catch (error) {
+      console.log("測項撈取錯誤", error)
+      res.status(500).json({ success: false, error: "測項撈取失敗," + error })
+    }
+    return {
+      item: Object.values(sqlItem[0]).filter(el => el !== null),
+      value: Object.keys(sqlItem[0])
+        .filter(el => sqlItem[0][el] !== null)
+        .map(el => el.replace("ParID", "Value"))
+    }
+  }
+  //判斷測項
+  if (item === "T01") {
+    getSQL(stid).then(async response => {
+      const { item: items, value } = response
+      const values = value.map((el, idx) => el + " as " + items[idx]).join()
+      let sqlString = "";
+      //跨月
+      if (new Date(stime).getMonth() !== new Date(etime).getMonth()) {
+        sqlString = `SELECT convert(varchar, Date_Time,20) as Date_Time,${values} FROM [AIOT].[dbo].[${TableReturn(id)}${item}_${tableStartT01}] 
+                  where Date_Time >= '${sTimeformat}' and
+                  STID='${stid}'
+                  union all
+                  SELECT convert(varchar, Date_Time,20) as Date_Time, ${values} FROM [AIOT].[dbo].[${TableReturn(id)}${item}_${tableEndT01}] 
+                  where Date_Time <= '${eTimeformat}' and 
+                  STID='${stid}'
+                  `
+      } else {
+        sqlString = `SELECT convert(varchar, Date_Time,20) as Date_Time, ${values} FROM [AIOT].[dbo].[${TableReturn(id)}${item}_${tableStartT01}] 
+                  where STID = '${stid}'and 
+                  Date_Time >= '${sTimeformat}' and
+                  Date_Time <= '${eTimeformat}'`
+      }
+      try {
+        const result = await pool.request()
+          .query(sqlString)
+        const rows = result.recordset;
+        let data = {}
+        if (rows.length === 0) {
+          res.status(404).json({ success: false, error: "查無任何資料，請更改查詢條件" })
+        } else {
+          const keys = Object.keys(rows[0])
+          for (let i = 0; i < keys.length; i++) {
+            data[keys[i]] = rows.map(el => el[keys[i]])
+          }
+          res.status(200).json({ success: true, data: data })
+        }
+      } catch (error) {
+        console.log("測值撈取錯誤", error)
+        res.status(500).json({ success: false, error: "測值撈取失敗," + error })
+      }
+    })
+  } else {
+    getSQL(stid).then(async (response) => {
+      const { item: items, value } = response
+      const values = value.map((el, idx) => el + " as " + items[idx]).join()
+      let sqlString = `SELECT TOP 100  convert(varchar, Date_Time,20) as Date_Time,${values} 
+                       FROM [AIOT].[dbo].[S503T05_2023]
+                       where STID='${stid}'`;
+      try {
+        const result = await pool.request()
+          .query(sqlString)
+        const rows = result.recordset;
+        if (rows.length === 0) {
+          res.status(404).json({ success: false, error: "查無任何資料，請更改查詢條件" })
+        } else {
+          res.status(200).json({ success: true, data: rows })
+        }
+      } catch (error) {
+        console.log(error)
+        res.status(500).json({ success: false, error })
+      }
+    })
+  }
+})
 module.exports = router;
 
 
